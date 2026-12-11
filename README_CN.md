@@ -9,19 +9,26 @@
 
 ## Quickstart
 
-项目只依赖 Python 3.9+ 标准库：
+项目只依赖 Python 3.9+ 标准库（无强制第三方运行时依赖）。
+
+**最快上手（推荐）：**
 
 ```bash
-PYTHONPATH=src python3 -m provsci.cli run \
-  --input examples/documents/generic_results_demo.json \
-  --output work/demo-run
+pip install -e .
+provsci demo                 # 内置示例 → ./provsci-demo-output
+provsci app                  # 本地工作台 → http://127.0.0.1:4173/product_workspace.html
 ```
 
-或启动本地产品工作台：
+`provsci demo` 会打印候选数、Gold / Silver / Human Review 数量与输出路径。
+`provsci app` 启动双语产品界面（右上角 `EN` / `中文` 切换）。
+
+**不安装直接跑**（在仓库根目录）：
 
 ```bash
+PYTHONPATH=src python3 -m provsci.cli demo --output work/demo-run
+PYTHONPATH=src python3 -m provsci.cli app
+# 或
 ./scripts/start_product_app.sh
-# 打开 http://127.0.0.1:4173/product_workspace.html
 ```
 
 ---

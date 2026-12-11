@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 
 from .pipeline import run_pipeline
 from .batch import read_manifest_entries, run_batch
@@ -22,6 +23,31 @@ from .review_ui import build_review_html, serve_review_workbench
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="provsci", description="Run the auditable scientific data pipeline")
     subparsers = parser.add_subparsers(dest="command", required=True)
+    demo = subparsers.add_parser(
+        "demo",
+        help="run the built-in generic-results demo end-to-end and print a readable summary",
+    )
+    demo.add_argument(
+        "--output",
+        default="./provsci-demo-output",
+        help="directory for demo artifacts (default: ./provsci-demo-output)",
+    )
+    demo.add_argument(
+        "--strategy",
+        choices=["table_only", "full", "result_focused", "multimodal"],
+        default="result_focused",
+    )
+    app = subparsers.add_parser(
+        "app",
+        help="start the local product workbench (default http://127.0.0.1:4173)",
+    )
+    app.add_argument("--host", default="127.0.0.1", help="bind address (default: 127.0.0.1)")
+    app.add_argument("--port", type=int, default=4173, help="HTTP port (default: 4173)")
+    app.add_argument(
+        "--web-root",
+        default=None,
+        help="optional directory containing product_workspace.html",
+    )
     run = subparsers.add_parser("run", help="mine, verify and curate one document package")
     run.add_argument("--input", required=True, help="normalized document package JSON")
     run.add_argument("--output", required=True, help="directory for JSONL and summary artifacts")
@@ -94,8 +120,35 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _print_demo_summary(summary: dict, output: Path, input_path: Path) -> None:
+    print("ProvSci demo finished", flush=True)
+    print(f"  input:          {input_path}", flush=True)
+    print(f"  output:         {output.resolve()}", flush=True)
+    print(f"  candidates:     {summary.get('total_candidates', 0)}", flush=True)
+    print(f"  gold:           {summary.get('gold', 0)}", flush=True)
+    print(f"  silver:         {summary.get('silver', 0)}", flush=True)
+    print(f"  human review:   {summary.get('human_review', 0)}", flush=True)
+    print(f"  summary.json:   {output.resolve() / 'summary.json'}", flush=True)
+    print(f"  all.jsonl:      {output.resolve() / 'all.jsonl'}", flush=True)
+    print("Next:", flush=True)
+    print(f"  cat {output.resolve() / 'summary.json'}", flush=True)
+    print("  provsci app", flush=True)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command == "demo":
+        from .paths import resolve_demo_input
+
+        input_path = resolve_demo_input()
+        output = Path(args.output)
+        summary = run_pipeline(input_path, output, strategy=args.strategy)
+        _print_demo_summary(summary, output, input_path)
+        return 0
+    if args.command == "app":
+        from .product_app import serve_product_app
+
+        return serve_product_app(host=args.host, port=args.port, web_root=args.web_root)
     if args.command == "run":
         metadata = {"domain": args.domain} if args.domain else None
         summary = run_pipeline(args.input, args.output, strategy=args.strategy, metadata=metadata)

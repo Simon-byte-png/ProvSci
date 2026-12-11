@@ -5,7 +5,7 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from src.provsci.provider import ProviderConfig, generate_overview, normalize_provider_config, test_provider
+from provsci.provider import ProviderConfig, generate_overview, normalize_provider_config, test_provider
 
 
 class MockProviderHandler(BaseHTTPRequestHandler):

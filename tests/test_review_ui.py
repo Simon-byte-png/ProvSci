@@ -6,8 +6,9 @@ import threading
 import unittest
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.request import Request, urlopen
+from urllib.request import Request
 
+from provsci.net import urlopen
 from provsci.pipeline import run_pipeline
 from provsci.review import ReviewError, build_review_queue, record_review_decision
 from provsci.review_ui import build_review_html, create_review_server, render_review_html

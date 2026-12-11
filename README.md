@@ -9,19 +9,26 @@ Auditable scientific-data agent: mine quantitative results from papers and exper
 
 ## Quickstart
 
-Python 3.9+ standard library only (no third-party install required):
+Python 3.9+ standard library only (no third-party runtime deps).
+
+**Fastest path (recommended):**
 
 ```bash
-PYTHONPATH=src python3 -m provsci.cli run \
-  --input examples/documents/generic_results_demo.json \
-  --output work/demo-run
+pip install -e .
+provsci demo                 # built-in example → ./provsci-demo-output
+provsci app                  # local workbench → http://127.0.0.1:4173/product_workspace.html
 ```
 
-Or open the local product workbench:
+`provsci demo` prints candidate / Gold / Silver / human-review counts and output paths.
+`provsci app` serves the bilingual product UI (`EN` / `中文` toggle in the top-right).
+
+**Without installing** (from a clone):
 
 ```bash
+PYTHONPATH=src python3 -m provsci.cli demo --output work/demo-run
+PYTHONPATH=src python3 -m provsci.cli app
+# or
 ./scripts/start_product_app.sh   # macOS / Linux
-# then open http://127.0.0.1:4173/product_workspace.html
 ```
 
 Optional OpenAI-compatible API (empty by default; deterministic pipeline still works):

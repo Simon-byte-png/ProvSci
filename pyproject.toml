@@ -6,7 +6,9 @@ build-backend = "setuptools.build_meta"
 name = "provsci"
 version = "0.3.0"
 description = "Auditable scientific data mining and provenance agent"
+readme = "README.md"
 requires-python = ">=3.9"
+license = { text = "MIT" }
 dependencies = []
 
 [project.scripts]
@@ -14,3 +16,9 @@ provsci = "provsci.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+provsci = [
+  "web/*.html",
+  "examples/*.json",
+]

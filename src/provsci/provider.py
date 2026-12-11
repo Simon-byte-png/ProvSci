@@ -12,7 +12,9 @@ import os
 from dataclasses import dataclass
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.request import Request
+
+from .net import urlopen
 
 
 DEFAULT_BASE_URL = "https://api.openai.com/v1"

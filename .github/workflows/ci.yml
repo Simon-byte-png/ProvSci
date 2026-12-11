@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package
+        run: pip install -e .
+      - name: Unit tests
+        env:
+          # Prove loopback requests work even when a proxy env is present.
+          http_proxy: http://127.0.0.1:9
+          https_proxy: http://127.0.0.1:9
+          HTTP_PROXY: http://127.0.0.1:9
+          HTTPS_PROXY: http://127.0.0.1:9
+        run: PYTHONPATH=src python3 -m unittest discover -s tests -v
+      - name: Demo smoke
+        run: |
+          OUTPUT=$(mktemp -d)
+          provsci demo --output "$OUTPUT"
+          test -f "$OUTPUT/summary.json"
+          test -f "$OUTPUT/all.jsonl"
+          rm -rf "$OUTPUT"

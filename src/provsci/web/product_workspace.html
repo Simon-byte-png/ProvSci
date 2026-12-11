@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProvSci 论文数据整理助手</title>
+<style>
+:root {
+  --navy: #132b3a;
+  --navy-2: #1b3b4b;
+  --ink: #183343;
+  --muted: #687d8b;
+  --line: #d9e4e8;
+  --canvas: #f4f7f8;
+  --surface: #ffffff;
+  --soft: #f8fafb;
+  --teal: #07847d;
+  --teal-soft: #e1f4f0;
+  --blue: #2d67bd;
+  --blue-soft: #eaf1fc;
+  --amber: #a96717;
+  --amber-soft: #fff4df;
+  --green: #2a8d64;
+  --red: #bc5550;
+  --shadow: 0 12px 32px rgba(17, 50, 65, .08);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; overflow-x: hidden; color: var(--ink); background: var(--canvas); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+.app { min-height: 100vh; }
+.sidebar { display: flex; flex-direction: column; gap: 22px; padding: 22px 15px 18px; color: #e8f5f4; background: var(--navy); }
+.brand { display: flex; align-items: baseline; gap: 8px; padding: 0 10px; font-size: 21px; letter-spacing: .01em; }
+.brand small { color: #99d3cd; font-size: 10px; letter-spacing: .14em; }
+.new-analysis { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; border: 1px solid #4da9a2; border-radius: 6px; color: #fff; background: #17676d; }
+.new-analysis:hover { background: #217c80; }
+.nav { display: grid; gap: 3px; }
+.nav button { display: flex; align-items: center; gap: 10px; border: 0; border-radius: 6px; padding: 10px 11px; color: #b8d2d3; background: transparent; text-align: left; }
+.nav button:hover, .nav button.active { color: #fff; background: var(--navy-2); }
+.nav-icon { width: 19px; color: #82c3bf; text-align: center; }
+.side-label { padding: 14px 10px 7px; color: #7fa7ad; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+.recent { display: grid; gap: 5px; }
+.recent button { display: grid; gap: 2px; border: 0; border-radius: 6px; padding: 9px 10px; color: #d2e5e4; background: transparent; text-align: left; }
+.recent button:hover { background: var(--navy-2); }
+.recent strong { font-size: 12px; font-weight: 500; }
+.recent span { color: #8db4b6; font-size: 11px; }
+.sidebar-foot { margin-top: auto; padding: 13px 10px 0; border-top: 1px solid #2d5360; color: #8caeb1; font-size: 11px; }
+.main { width: min(1180px, calc(100% - 40px)); min-width: 0; margin: 0 auto; padding: 34px 0 52px; }
+.topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; margin-bottom: 20px; }
+.kicker { color: var(--teal); font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.topbar h1 { margin: 4px 0 0; font-size: 25px; font-weight: 550; letter-spacing: 0; }
+.top-actions { display: flex; align-items: center; gap: 10px; }
+.local-state { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+.icon-button { display: inline-grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); background: var(--surface); }
+.icon-button:hover { color: var(--teal); border-color: #91c9c4; }
+.upload-band { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr); gap: 18px; align-items: stretch; }
+.upload-band > * { min-width: 0; }
+.dropzone { display: grid; place-items: center; min-height: 285px; padding: 30px; border: 2px dashed #9cb9bf; border-radius: 12px; background: var(--surface); text-align: center; transition: border-color .15s, background .15s; }
+.dropzone.dragover { border-color: var(--teal); background: var(--teal-soft); }
+.dropzone-icon { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 10px; border-radius: 50%; color: var(--teal); background: var(--teal-soft); font-size: 23px; }
+.dropzone h2 { margin: 0; font-size: 17px; font-weight: 550; }
+.dropzone p { margin: 6px 0 15px; color: var(--muted); font-size: 12px; }
+.upload-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.primary-button, .secondary-button { min-height: 36px; border-radius: 6px; padding: 8px 13px; }
+.primary-button { border: 1px solid var(--teal); color: #fff; background: var(--teal); }
+.primary-button:hover { background: #066e69; }
+.secondary-button { border: 1px solid var(--line); color: var(--ink); background: var(--surface); }
+.secondary-button:hover { border-color: #8cbfbd; color: var(--teal); }
+.upload-info { display: flex; flex-direction: column; justify-content: space-between; padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.section-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.section-heading h2 { margin: 0; font-size: 15px; font-weight: 550; }
+.section-heading p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.file-row { display: flex; align-items: center; gap: 10px; margin-top: 17px; padding: 11px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); }
+.file-mark { display: grid; place-items: center; width: 31px; height: 35px; border: 1px solid #aed1cf; border-radius: 5px; color: var(--teal); background: var(--teal-soft); font-size: 11px; font-weight: 600; }
+.file-copy { min-width: 0; }
+.file-copy strong { display: block; overflow: hidden; color: var(--ink); font-size: 12px; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
+.file-copy span { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
+.file-remove { margin-left: auto; border: 0; color: var(--muted); background: transparent; font-size: 17px; }
+.file-remove:hover { color: var(--red); }
+.config { margin-top: 12px; padding-top: 13px; border-top: 1px solid var(--line); }
+.config-label { display: block; margin-bottom: 7px; color: var(--muted); font-size: 11px; }
+.config-line { display: flex; align-items: center; gap: 8px; }
+.config select { min-width: 0; flex: 1; height: 35px; border: 1px solid var(--line); border-radius: 5px; padding: 0 8px; color: var(--ink); background: var(--surface); }
+.run-button { width: 100%; margin-top: 13px; }
+.progress { display: none; margin-top: 12px; }
+.progress.visible { display: block; }
+.progress-head { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; }
+.progress-track { height: 6px; margin-top: 7px; overflow: hidden; border-radius: 5px; background: #e7eef0; }
+.progress-value { width: 0; height: 100%; background: var(--teal); transition: width .3s ease; }
+.progress-detail { margin-top: 6px; color: var(--teal); font-size: 11px; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.stat { padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.stat strong { display: block; font-size: 23px; font-weight: 550; line-height: 1.1; }
+.stat span { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+.stat.teal strong { color: var(--teal); }
+.stat.green strong { color: var(--green); }
+.stat.amber strong { color: var(--amber); }
+.results-panel { margin-top: 18px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.results-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding: 18px 18px 0; }
+.tabs { display: flex; gap: 18px; border-bottom: 1px solid var(--line); padding: 0 18px; }
+.tab { position: relative; border: 0; padding: 12px 0 10px; color: var(--muted); background: transparent; font-size: 12px; }
+.tab.active { color: var(--teal); font-weight: 550; }
+.tab.active::after { position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; background: var(--teal); content: ""; }
+.table-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.search { height: 34px; min-width: 190px; border: 1px solid var(--line); border-radius: 5px; padding: 0 9px; color: var(--ink); background: var(--surface); }
+.filter { height: 34px; border: 1px solid var(--line); border-radius: 5px; padding: 0 8px; color: var(--ink); background: var(--surface); }
+.table-wrap { overflow-x: auto; padding: 0 18px 18px; }
+table { width: 100%; min-width: 760px; border-collapse: collapse; }
+th { padding: 12px 10px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11px; font-weight: 550; text-align: left; white-space: nowrap; }
+td { padding: 12px 10px; border-bottom: 1px solid #edf2f3; color: var(--ink); font-size: 12px; vertical-align: middle; }
+tbody tr { cursor: pointer; }
+tbody tr:hover, tbody tr.selected { background: #f4fbfa; }
+tbody tr.selected td:first-child { box-shadow: inset 3px 0 var(--teal); }
+.value-main { display: block; font-weight: 550; }
+.value-secondary { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
+.quality { display: inline-flex; align-items: center; gap: 5px; border-radius: 4px; padding: 4px 7px; font-size: 11px; }
+.quality.gold { color: var(--green); background: #e4f4eb; }
+.quality.review { color: var(--amber); background: var(--amber-soft); }
+.quality-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.locator { color: var(--teal); font-size: 11px; }
+.empty-row { padding: 32px 12px; color: var(--muted); text-align: center; }
+.detail-panel { position: sticky; top: 18px; display: grid; gap: 16px; padding: 18px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.results-layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; align-items: start; margin-top: 18px; }
+.results-layout .results-panel { min-width: 0; margin-top: 0; }
+.detail-title { display: flex; justify-content: space-between; gap: 9px; align-items: flex-start; }
+.detail-title h2 { margin: 0; font-size: 16px; font-weight: 550; }
+.detail-title p { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+.close-detail { border: 0; color: var(--muted); background: transparent; font-size: 18px; }
+.detail-value { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.detail-value strong { display: block; color: var(--teal-deep); font-size: 31px; font-weight: 550; line-height: 1.05; }
+.detail-value span { display: block; margin-top: 6px; color: var(--muted); font-size: 11px; }
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px 15px; }
+.field label { display: block; color: var(--muted); font-size: 10px; }
+.field div { margin-top: 3px; color: var(--ink); font-size: 12px; overflow-wrap: anywhere; }
+.detail-section { padding-top: 13px; border-top: 1px solid var(--line); }
+.detail-section h3 { margin: 0 0 9px; color: var(--ink); font-size: 12px; font-weight: 550; }
+.quote { margin: 0; padding: 10px; border-left: 3px solid var(--teal); color: var(--ink); background: var(--soft); font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; }
+.path-list { display: grid; gap: 8px; }
+.path-item { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: start; }
+.path-num { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: var(--teal); background: var(--teal-soft); font-size: 10px; }
+.path-item strong { display: block; color: var(--ink); font-size: 11px; font-weight: 550; }
+.path-item span { display: block; margin-top: 1px; color: var(--muted); font-size: 10px; }
+.verify { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-radius: 5px; color: var(--green); background: #e5f4eb; font-size: 11px; }
+.verify strong { font-weight: 600; }
+.lower-band { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; margin-top: 18px; }
+.lower-panel { min-width: 0; padding: 17px 18px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.stage-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.stage { padding: 9px; border-top: 2px solid var(--line); }
+.stage.done { border-color: var(--teal); }
+.stage.active { border-color: var(--blue); }
+.stage span { display: block; color: var(--muted); font-size: 10px; }
+.stage strong { display: block; margin-top: 5px; color: var(--ink); font-size: 11px; font-weight: 550; }
+.stage.done strong { color: var(--teal); }
+.license-row, .metric-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #edf2f3; color: var(--muted); font-size: 11px; }
+.license-row:last-child, .metric-row:last-child { border-bottom: 0; }
+.license-row strong, .metric-row strong { color: var(--ink); font-weight: 550; text-align: right; }
+.footer-note { margin: 17px 2px 0; color: var(--muted); font-size: 11px; }
+.site-header { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 64px; padding: 0 max(20px, calc((100% - 1180px) / 2)); border-bottom: 1px solid var(--line); background: var(--surface); }
+.site-brand { display: flex; align-items: center; gap: 12px; color: var(--ink); }
+.site-brand strong { font-size: 21px; font-weight: 650; }
+.site-brand span { padding-left: 12px; border-left: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.site-actions { display: flex; align-items: center; gap: 14px; }
+.privacy-note { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
+.privacy-note i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+.api-button { border: 1px solid var(--line); border-radius: 6px; padding: 7px 11px; color: var(--ink); background: var(--surface); }
+.api-button:hover { border-color: #8cbfbd; color: var(--teal); }
+.lang-toggle { border: 1px solid var(--line); border-radius: 6px; padding: 7px 11px; color: var(--muted); background: var(--surface); font-size: 12px; letter-spacing: .02em; }
+.lang-toggle:hover { border-color: #8cbfbd; color: var(--teal); }
+.header-reset { border: 0; color: var(--teal); background: transparent; }
+.hero { max-width: 760px; margin: 0 auto 28px; text-align: center; }
+.hero-label { color: var(--teal); font-size: 12px; font-weight: 650; }
+.hero h1 { margin: 8px 0 10px; overflow-wrap: anywhere; color: var(--ink); font-size: clamp(28px, 4vw, 42px); font-weight: 650; line-height: 1.2; letter-spacing: -.02em; }
+.hero p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.7; }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 720px; margin: 24px auto 0; padding: 0; list-style: none; text-align: left; }
+.steps li { display: flex; align-items: center; gap: 9px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); font-size: 12px; }
+.steps b, .step-label { display: inline-grid; place-items: center; flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; color: var(--teal); background: var(--teal-soft); font-size: 11px; }
+.step-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.step-heading h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.format-note { display: block; max-width: 100%; margin-top: 12px; overflow-wrap: anywhere; color: var(--muted); font-size: 11px; }
+.auto-list { display: grid; gap: 9px; margin: 18px 0; padding: 0; list-style: none; color: var(--ink); font-size: 12px; }
+.auto-list li { display: flex; align-items: center; gap: 8px; }
+.auto-list i { color: var(--green); font-style: normal; }
+.plain-note { margin: 13px 0 0; padding: 10px 12px; border-radius: 7px; color: var(--muted); background: var(--soft); font-size: 11px; }
+.result-guide { display: flex; align-items: center; gap: 10px; margin-top: 24px; }
+.result-guide h2 { margin: 0; font-size: 19px; font-weight: 600; }
+.result-guide p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+.quality-help { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 18px 0; padding: 10px 12px; border-radius: 7px; color: var(--muted); background: var(--soft); font-size: 11px; }
+.quality-help strong { color: var(--ink); }
+.more-panel { margin-top: 18px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.more-panel summary { cursor: pointer; padding: 15px 18px; color: var(--ink); font-weight: 550; }
+.more-content { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 0 18px 18px; }
+.more-content h3 { margin: 0 0 8px; font-size: 12px; }
+.primary-button:disabled { cursor: not-allowed; opacity: .55; }
+[hidden] { display: none !important; }
+.api-dialog { width: min(520px, calc(100% - 28px)); border: 1px solid var(--line); border-radius: 12px; padding: 0; color: var(--ink); background: var(--surface); box-shadow: 0 24px 80px rgba(17, 50, 65, .2); }
+.api-dialog::backdrop { background: rgba(19, 43, 58, .38); }
+.api-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 22px 15px; border-bottom: 1px solid var(--line); }
+.api-dialog-head h2 { margin: 0; font-size: 18px; }
+.api-dialog-head p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+.api-close { border: 0; color: var(--muted); background: transparent; font-size: 20px; }
+.api-form { display: grid; gap: 14px; padding: 19px 22px 22px; }
+.api-field { display: grid; gap: 6px; }
+.api-field label { color: var(--ink); font-size: 12px; font-weight: 550; }
+.api-field input { width: 100%; height: 37px; border: 1px solid var(--line); border-radius: 6px; padding: 0 10px; color: var(--ink); background: var(--surface); }
+.api-field input:focus { outline: 2px solid var(--teal-soft); border-color: var(--teal); }
+.api-field small { color: var(--muted); font-size: 11px; }
+.api-check { display: flex; align-items: flex-start; gap: 9px; padding: 10px 11px; border-radius: 7px; background: var(--soft); font-size: 12px; }
+.api-check input { width: 16px; height: 16px; margin: 1px 0 0; accent-color: var(--teal); }
+.api-check span { display: grid; gap: 2px; }
+.api-check small { color: var(--muted); font-size: 11px; }
+.api-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+.api-status { min-height: 18px; color: var(--muted); font-size: 12px; }
+.api-status.success { color: var(--green); }
+.api-status.error { color: var(--red); }
+.ai-review { margin-top: 12px; padding: 12px 14px; border: 1px solid #bcdedb; border-radius: 8px; color: var(--ink); background: var(--teal-soft); font-size: 12px; }
+.ai-review strong { color: var(--teal); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+@media (max-width: 1160px) {
+  .app { grid-template-columns: 200px minmax(0, 1fr); }
+  .main { padding-inline: 20px; }
+  .upload-band { grid-template-columns: 1fr; }
+  .upload-info { min-height: 0; }
+  .results-layout { grid-template-columns: minmax(0, 1fr) 290px; }
+}
+@media (max-width: 880px) {
+  .app { display: block; }
+  .sidebar { gap: 11px; padding: 13px 16px; }
+  .new-analysis { position: absolute; top: 11px; right: 16px; min-height: 34px; padding-inline: 10px; }
+  .nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .nav button { justify-content: center; padding: 8px 5px; font-size: 11px; }
+  .nav-icon { width: auto; }
+  .side-label, .recent, .sidebar-foot { display: none; }
+  .site-header { padding-inline: 16px; }
+  .site-brand span, .privacy-note { display: none; }
+  .main { width: min(calc(100% - 28px), 1180px); padding: 24px 0 34px; }
+  .steps { grid-template-columns: 1fr; }
+  .results-layout { grid-template-columns: 1fr; }
+  .detail-panel { position: static; }
+  .lower-band { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .topbar { display: block; }
+  .top-actions { justify-content: space-between; margin-top: 12px; }
+  .dropzone { min-height: 200px; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .results-head { display: block; }
+  .table-tools { justify-content: flex-start; margin-top: 12px; }
+  .search { min-width: 0; flex: 1; }
+  .stage-list { grid-template-columns: 1fr 1fr; }
+  .stage:last-child { grid-column: span 2; }
+  .more-content { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="site-header">
+    <div class="site-brand"><strong>ProvSci</strong><span data-i18n="brand-sub">论文数据整理助手</span></div>
+    <div class="site-actions"><span class="privacy-note" data-i18n="privacy"><i></i>文件只在这台电脑上处理</span><button class="lang-toggle" type="button" id="lang-toggle" aria-label="Switch language">EN</button><button class="api-button" type="button" id="api-settings" data-i18n="api-settings">API 设置</button><button class="header-reset" type="button" id="new-analysis" data-i18n="restart">重新开始</button></div>
+  </header>
+  <!-- Paper data workbench: English strings live in I18N below for the EN toggle. -->
+  <main class="main">
+    <section class="hero">
+      <div class="hero-label" data-i18n="hero-label">从文件到表格，只需三步</div>
+      <h1 data-i18n="hero-title">把论文里的数据，整理成能直接使用的表格</h1>
+      <p data-i18n="hero-body">上传论文或实验文件，系统会自动寻找数值、单位和实验条件，并把每条结果和原文对应起来。</p>
+      <ol class="steps"><li data-i18n="step-1"><b>1</b>选择一个文件</li><li data-i18n="step-2"><b>2</b>等待系统整理</li><li data-i18n="step-3"><b>3</b>检查并下载表格</li></ol>
+    </section>
+
+    <section class="upload-band" id="upload-section">
+      <div class="dropzone" id="dropzone">
+        <div>
+          <div class="step-heading"><span class="step-label">1</span><h2 data-i18n="add-file">添加文件</h2></div>
+          <div class="dropzone-icon" aria-hidden="true">↑</div>
+          <h2 data-i18n="drop-title">把文件拖到这里</h2>
+          <p data-i18n="drop-body">也可以点击按钮，从电脑中选择文件</p>
+          <div class="upload-actions"><button class="primary-button" type="button" id="choose-file" data-i18n="choose-file">选择本地文件</button><button class="secondary-button" type="button" id="load-demo" data-i18n="load-demo">使用示例体验</button></div>
+          <small class="format-note" data-i18n="format-note">支持常见论文、表格和文本文件，单个文件不超过 100 MB</small>
+          <input class="sr-only" id="file-input" type="file" accept=".xml,.nxml,.json,.csv,.tsv,.txt,.md,.html,.htm,.xlsx,.pdf">
+        </div>
+      </div>
+      <div class="upload-info">
+        <div>
+          <div class="step-heading"><span class="step-label">2</span><h2 data-i18n="start-title">开始整理</h2></div>
+          <div class="section-heading"><div><h2 data-i18n="selected-file">已选文件</h2><p id="task-state" data-i18n-dynamic="task-idle">还没有选择文件</p></div><span class="quality review" id="task-badge"><i class="quality-dot"></i><span data-i18n="badge-wait">等待选择</span></span></div>
+          <div class="file-row" id="file-row" hidden><span class="file-mark" id="file-mark">XML</span><div class="file-copy"><strong id="file-name">PMC8415024.nxml</strong><span id="file-meta">84 KB · 已载入</span></div><button class="file-remove" type="button" id="remove-file" aria-label="移除文件">×</button></div>
+          <ul class="auto-list"><li data-i18n="auto-1"><i>✓</i>自动寻找结果数值和单位</li><li data-i18n="auto-2"><i>✓</i>保留实验对象和条件</li><li data-i18n="auto-3"><i>✓</i>把结果对应到原文位置</li><li data-i18n="auto-4"><i>✓</i>再次检查结果是否一致</li></ul>
+        </div>
+        <div class="config"><button class="primary-button run-button" type="button" id="run-button" disabled data-i18n="run-button">开始整理数据</button><div class="progress" id="progress"><div class="progress-head"><span id="progress-label" data-i18n="progress-ready">准备中</span><span id="progress-percent">0%</span></div><div class="progress-track"><div class="progress-value" id="progress-value"></div></div><div class="progress-detail" id="progress-detail" data-i18n="progress-wait">等待开始</div></div><p class="plain-note" data-i18n="plain-note">不需要设置专业参数，系统会自动按通用方式处理。</p></div>
+      </div>
+    </section>
+
+    <div id="result-area" hidden>
+      <div class="result-guide"><span class="step-label">3</span><div><h2 data-i18n="result-guide-title">检查并下载结果</h2><p data-i18n="result-guide-body">先看概览，再点击任意一行查看它来自哪里。</p></div></div>
+      <section class="stats" aria-label="结果概览">
+        <div class="stat teal"><strong id="stat-total">0</strong><span data-i18n="stat-total">找到的数据</span></div>
+        <div class="stat green"><strong id="stat-gold">0</strong><span data-i18n="stat-gold">可直接使用</span></div>
+        <div class="stat amber"><strong id="stat-review">0</strong><span data-i18n="stat-review">建议人工检查</span></div>
+        <div class="stat"><strong id="stat-coverage">0%</strong><span data-i18n="stat-coverage">可直接使用比例</span></div>
+      </section>
+      <div class="ai-review" id="ai-review" hidden><strong data-i18n="ai-review-label">外部 API 说明</strong><span id="ai-review-text"></span></div>
+
+      <div class="results-layout">
+        <section class="results-panel" id="results-section">
+          <div class="results-head"><div class="section-heading"><div><h2 data-i18n="table-title">整理好的数据表</h2><p data-i18n="table-sub">点击一行，可以查看原文依据</p></div></div><div class="table-tools"><label class="sr-only" for="search" data-i18n="search-label">搜索结果</label><input class="search" id="search" type="search" data-i18n-placeholder="search-ph" placeholder="搜索对象、指标或条件"><select class="filter" id="quality-filter" aria-label="按结果状态筛选"><option value="all" data-i18n="filter-all">查看全部</option><option value="gold" data-i18n="filter-gold">可直接使用</option><option value="review" data-i18n="filter-review">建议人工检查</option></select><button class="secondary-button" type="button" id="export-button" data-i18n="export">下载表格（CSV）</button></div></div>
+          <div class="quality-help"><span data-i18n="quality-help-gold"><strong>可直接使用：</strong>系统重新核对后与原文一致</span><span data-i18n="quality-help-review"><strong>建议检查：</strong>信息不够完整，暂时不自动采用</span></div>
+          <div class="tabs" role="tablist"><button class="tab active" type="button" role="tab" aria-selected="true" data-tab="table" data-i18n="tab-table">结果表格</button><button class="tab" type="button" role="tab" aria-selected="false" data-tab="trace" data-i18n="tab-trace">整理过程</button><button class="tab" type="button" role="tab" aria-selected="false" data-tab="quality" data-i18n="tab-quality">检查情况</button></div>
+          <div class="table-wrap" id="table-view"><table><thead><tr><th data-i18n="th-entity">对象</th><th data-i18n="th-metric">测量指标</th><th data-i18n="th-value">结果</th><th data-i18n="th-unit">单位</th><th data-i18n="th-condition">实验条件</th><th data-i18n="th-locator">来自原文</th><th data-i18n="th-status">状态</th></tr></thead><tbody id="results-body"></tbody></table><div class="empty-row" id="empty-row" hidden data-i18n="empty-row">没有符合条件的结果</div></div>
+          <div class="table-wrap" id="trace-view" hidden><div class="lower-panel" style="margin:0"><div class="section-heading"><div><h2>系统做了什么</h2><p id="run-summary">本次整理已完成</p></div></div><div class="stage-list" id="trace-stages"><div class="stage done"><span>第 1 步</span><strong>读取文件</strong></div><div class="stage done"><span>第 2 步</span><strong>识别内容</strong></div><div class="stage done"><span>第 3 步</span><strong>查找数据</strong></div><div class="stage done"><span>第 4 步</span><strong>对应原文</strong></div><div class="stage done"><span>第 5 步</span><strong>再次核对</strong></div></div></div></div>
+          <div class="table-wrap" id="quality-view" hidden><div class="lower-panel" style="margin:0"><div class="section-heading"><div><h2>这批结果检查得怎么样</h2><p>数值越接近 100%，表示信息越完整</p></div></div><div class="metric-row"><span>有原文依据的结果</span><strong id="quality-evidence">100%</strong></div><div class="metric-row"><span>重新核对成功的结果</span><strong id="quality-path">100%</strong></div><div class="metric-row"><span>实验条件完整的结果</span><strong id="quality-condition">100%</strong></div><div class="metric-row"><span>文件使用许可</span><strong id="source-license">已确认</strong></div></div></div>
+        </section>
+
+        <aside class="detail-panel" id="detail-panel" aria-live="polite">
+          <div class="detail-title"><div><h2 id="detail-heading">结果详情</h2><p id="detail-subheading">点击左侧任意一行查看</p></div></div>
+          <div class="detail-value"><strong id="detail-value">—</strong><span id="detail-unit">—</span></div>
+          <div class="field-grid"><div class="field"><label>实验对象</label><div id="field-entity">—</div></div><div class="field"><label>测量指标</label><div id="field-metric">—</div></div><div class="field"><label>数据类型</label><div>测量结果</div></div><div class="field"><label>实验条件</label><div id="field-condition">—</div></div></div>
+          <div class="detail-section"><h3>原文依据</h3><p class="quote" id="detail-quote">—</p></div>
+          <div class="detail-section"><h3>这条数据是怎么得到的</h3><div class="path-list" id="detail-path"></div></div>
+          <div class="verify"><span>系统检查</span><strong id="detail-verify">等待结果</strong></div>
+        </aside>
+      </div>
+
+      <details class="more-panel"><summary>查看文件记录和技术信息</summary><div class="more-content"><div><h3>本次文件</h3><div class="license-row"><span>文件编号</span><strong id="source-doc">—</strong></div><div class="license-row"><span>文件指纹</span><strong id="source-hash">整理后生成</strong></div></div><div><h3>为什么要保留这些信息</h3><p class="plain-note">它们可以帮助使用者确认数据来自哪一个文件，并检查文件是否被修改过。普通使用时可以忽略。</p></div></div></details>
+      <p class="footer-note">系统会把能够核对的结果标为“可直接使用”；信息不完整的结果会标为“建议人工检查”，不会混在一起。</p>
+    </div>
+  </main>
+</div>
+<dialog class="api-dialog" id="api-dialog" aria-labelledby="api-dialog-title">
+  <div class="api-dialog-head"><div><h2 id="api-dialog-title">接入你自己的 API</h2><p>可填写任何 OpenAI 兼容接口。密钥只用于本机当前会话，不会写入项目。</p></div><button class="api-close" type="button" id="api-close" aria-label="关闭">×</button></div>
+  <form class="api-form" id="api-form" method="dialog">
+    <div class="api-field"><label for="api-base">接口地址</label><input id="api-base" type="url" placeholder="https://api.openai.com/v1"><small>例如 OpenAI、DeepSeek、通义或公司的兼容接口，通常以 /v1 结尾。</small></div>
+    <div class="api-field"><label for="api-model">模型名称</label><input id="api-model" type="text" placeholder="gpt-4o-mini" autocomplete="off"><small>填写该服务实际提供的模型名称。</small></div>
+    <div class="api-field"><label for="api-key">API 密钥</label><input id="api-key" type="password" placeholder="粘贴你的 API 密钥" autocomplete="off"><small>密钥只会发给本机服务，页面关闭后不会保存在项目文件中。</small></div>
+    <label class="api-check"><input id="api-enabled" type="checkbox"><span><b>本次整理完成后，让 API 写一段结果说明</b><small>数据提取、原文定位和结果核对仍由本地程序完成，外部 API 不会修改数据。</small></span></label>
+    <div class="api-status" id="api-status" aria-live="polite"></div>
+    <div class="api-actions"><button class="secondary-button" type="button" id="api-test">测试连接</button><button class="primary-button" type="submit" id="api-save">保存设置</button></div>
+  </form>
+</dialog>
+<script>
+(() => {
+  const I18N = {
+    zh: {
+      'brand-sub': '论文数据整理助手',
+      privacy: '<i></i>文件只在这台电脑上处理',
+      'api-settings': 'API 设置',
+      restart: '重新开始',
+      'hero-label': '从文件到表格，只需三步',
+      'hero-title': '把论文里的数据，整理成能直接使用的表格',
+      'hero-body': '上传论文或实验文件，系统会自动寻找数值、单位和实验条件，并把每条结果和原文对应起来。',
+      'step-1': '<b>1</b>选择一个文件',
+      'step-2': '<b>2</b>等待系统整理',
+      'step-3': '<b>3</b>检查并下载表格',
+      'add-file': '添加文件',
+      'drop-title': '把文件拖到这里',
+      'drop-body': '也可以点击按钮，从电脑中选择文件',
+      'choose-file': '选择本地文件',
+      'load-demo': '使用示例体验',
+      'format-note': '支持常见论文、表格和文本文件，单个文件不超过 100 MB',
+      'start-title': '开始整理',
+      'selected-file': '已选文件',
+      'task-idle': '还没有选择文件',
+      'badge-wait': '等待选择',
+      'badge-ready': '可以开始',
+      'badge-done': '已完成',
+      'badge-error': '遇到问题',
+      'auto-1': '<i>✓</i>自动寻找结果数值和单位',
+      'auto-2': '<i>✓</i>保留实验对象和条件',
+      'auto-3': '<i>✓</i>把结果对应到原文位置',
+      'auto-4': '<i>✓</i>再次检查结果是否一致',
+      'run-button': '开始整理数据',
+      'run-again': '重新整理',
+      'run-retry': '重新尝试',
+      'run-running': '正在整理…',
+      'progress-ready': '准备中',
+      'progress-wait': '等待开始',
+      'plain-note': '不需要设置专业参数，系统会自动按通用方式处理。',
+      'result-guide-title': '检查并下载结果',
+      'result-guide-body': '先看概览，再点击任意一行查看它来自哪里。',
+      'stat-total': '找到的数据',
+      'stat-gold': '可直接使用',
+      'stat-review': '建议人工检查',
+      'stat-coverage': '可直接使用比例',
+      'ai-review-label': '外部 API 说明',
+      'table-title': '整理好的数据表',
+      'table-sub': '点击一行，可以查看原文依据',
+      'search-label': '搜索结果',
+      'search-ph': '搜索对象、指标或条件',
+      'filter-all': '查看全部',
+      'filter-gold': '可直接使用',
+      'filter-review': '建议人工检查',
+      export: '下载表格（CSV）',
+      'quality-help-gold': '<strong>可直接使用：</strong>系统重新核对后与原文一致',
+      'quality-help-review': '<strong>建议检查：</strong>信息不够完整，暂时不自动采用',
+      'tab-table': '结果表格',
+      'tab-trace': '整理过程',
+      'tab-quality': '检查情况',
+      'th-entity': '对象',
+      'th-metric': '测量指标',
+      'th-value': '结果',
+      'th-unit': '单位',
+      'th-condition': '实验条件',
+      'th-locator': '来自原文',
+      'th-status': '状态',
+      'empty-row': '没有符合条件的结果',
+      'quality-gold': '可直接使用',
+      'quality-review': '建议检查',
+      'doc-title': 'Paper data workbench'
+    },
+    en: {
+      'brand-sub': 'Paper data workbench',
+      privacy: '<i></i>Files stay on this computer',
+      'api-settings': 'API settings',
+      restart: 'Start over',
+      'hero-label': 'From file to table in three steps',
+      'hero-title': 'Turn paper numbers into a usable results table',
+      'hero-body': 'Upload a paper or experiment file. ProvSci finds values, units, and conditions, and links each row back to the source text.',
+      'step-1': '<b>1</b>Choose a file',
+      'step-2': '<b>2</b>Wait for processing',
+      'step-3': '<b>3</b>Review and download',
+      'add-file': 'Add a file',
+      'drop-title': 'Drop a file here',
+      'drop-body': 'Or click a button to choose one from your computer',
+      'choose-file': 'Choose local file',
+      'load-demo': 'Try the sample',
+      'format-note': 'Common paper, table, and text formats · max 100 MB',
+      'start-title': 'Run',
+      'selected-file': 'Selected file',
+      'task-idle': 'No file selected yet',
+      'badge-wait': 'Waiting',
+      'badge-ready': 'Ready',
+      'badge-done': 'Done',
+      'badge-error': 'Error',
+      'auto-1': '<i>✓</i>Find result values and units',
+      'auto-2': '<i>✓</i>Keep entities and conditions',
+      'auto-3': '<i>✓</i>Link rows to source locations',
+      'auto-4': '<i>✓</i>Re-check consistency',
+      'run-button': 'Start processing',
+      'run-again': 'Run again',
+      'run-retry': 'Try again',
+      'run-running': 'Processing…',
+      'progress-ready': 'Preparing',
+      'progress-wait': 'Waiting to start',
+      'plain-note': 'No expert settings required — the local pipeline uses a generic profile.',
+      'result-guide-title': 'Review and download',
+      'result-guide-body': 'Scan the overview, then click any row to inspect its evidence.',
+      'stat-total': 'Candidates found',
+      'stat-gold': 'Ready to use',
+      'stat-review': 'Needs human review',
+      'stat-coverage': 'Ready-to-use share',
+      'ai-review-label': 'Optional API note',
+      'table-title': 'Results table',
+      'table-sub': 'Click a row to see source evidence',
+      'search-label': 'Search results',
+      'search-ph': 'Search entity, metric, or condition',
+      'filter-all': 'All rows',
+      'filter-gold': 'Ready to use',
+      'filter-review': 'Needs review',
+      export: 'Download CSV',
+      'quality-help-gold': '<strong>Ready to use:</strong> re-checked against the source',
+      'quality-help-review': '<strong>Needs review:</strong> incomplete signals, not auto-accepted',
+      'tab-table': 'Table',
+      'tab-trace': 'Process',
+      'tab-quality': 'Checks',
+      'th-entity': 'Entity',
+      'th-metric': 'Metric',
+      'th-value': 'Value',
+      'th-unit': 'Unit',
+      'th-condition': 'Condition',
+      'th-locator': 'Source',
+      'th-status': 'Status',
+      'empty-row': 'No matching results',
+      'quality-gold': 'Ready',
+      'quality-review': 'Review',
+      'doc-title': 'ProvSci Paper data workbench'
+    }
+  };
+  let lang = localStorage.getItem('provsci.ui.lang') === 'en' ? 'en' : 'zh';
+  const t = (key) => (I18N[lang] && I18N[lang][key]) || I18N.zh[key] || key;
+  function applyLang() {
+    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+    document.title = lang === 'en' ? 'ProvSci Paper data workbench' : 'ProvSci 论文数据整理助手';
+    document.querySelectorAll('[data-i18n]').forEach(node => {
+      const key = node.getAttribute('data-i18n');
+      if (!key || I18N.zh[key] == null) return;
+      node.innerHTML = t(key);
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(node => {
+      const key = node.getAttribute('data-i18n-placeholder');
+      if (key) node.setAttribute('placeholder', t(key));
+    });
+    const toggle = document.getElementById('lang-toggle');
+    if (toggle) toggle.textContent = lang === 'en' ? '中文' : 'EN';
+    localStorage.setItem('provsci.ui.lang', lang);
+  }
+  function setTaskBadge(kind) {
+    const label = kind === 'ready' ? t('badge-ready') : kind === 'done' ? t('badge-done') : kind === 'error' ? t('badge-error') : t('badge-wait');
+    const badge = document.getElementById('task-badge');
+    badge.className = kind === 'done' ? 'quality gold' : 'quality review';
+    badge.innerHTML = `<i class="quality-dot"></i>${label}`;
+  }
+
+  const DEMO_ROWS = [
+    {id:'sw480-12', entity:'SW480', metric:'IC50', value:'16.17 ± 0.76', number:16.17, uncertainty:.76, unit:'μM', condition:'12 h', locator:'表 1 · SW480 行 · IC50(μM) / 12 h 列', quality:'gold', quote:'16.17 ± 0.76', path:[['extract_table_cell','表 1 / SW480 / 12 h'],['parse_measurement','16.17 ± 0.76 μM']]},
+    {id:'sw480-24', entity:'SW480', metric:'IC50', value:'15.34 ± 0.81', number:15.34, uncertainty:.81, unit:'μM', condition:'24 h', locator:'表 1 · SW480 行 · IC50(μM) / 24 h 列', quality:'gold', quote:'15.34 ± 0.81', path:[['extract_table_cell','表 1 / SW480 / 24 h'],['parse_measurement','15.34 ± 0.81 μM']]},
+    {id:'sw480-36', entity:'SW480', metric:'IC50', value:'12.11 ± 0.97', number:12.11, uncertainty:.97, unit:'μM', condition:'36 h', locator:'表 1 · SW480 行 · IC50(μM) / 36 h 列', quality:'gold', quote:'12.11 ± 0.97', path:[['extract_table_cell','表 1 / SW480 / 36 h'],['parse_measurement','12.11 ± 0.97 μM']]},
+    {id:'sw1116-12', entity:'SW1116', metric:'IC50', value:'7.60 ± 0.62', number:7.6, uncertainty:.62, unit:'μM', condition:'12 h', locator:'表 1 · SW1116 行 · IC50(μM) / 12 h 列', quality:'gold', quote:'7.60 ± 0.62', path:[['extract_table_cell','表 1 / SW1116 / 12 h'],['parse_measurement','7.60 ± 0.62 μM']]},
+    {id:'sw1116-24', entity:'SW1116', metric:'IC50', value:'6.27 ± 0.70', number:6.27, uncertainty:.7, unit:'μM', condition:'24 h', locator:'表 1 · SW1116 行 · IC50(μM) / 24 h 列', quality:'gold', quote:'6.27 ± 0.70', path:[['extract_table_cell','表 1 / SW1116 / 24 h'],['parse_measurement','6.27 ± 0.70 μM']]},
+    {id:'sw1116-36', entity:'SW1116', metric:'IC50', value:'5.76 ± 0.81', number:5.76, uncertainty:.81, unit:'μM', condition:'36 h', locator:'表 1 · SW1116 行 · IC50(μM) / 36 h 列', quality:'gold', quote:'5.76 ± 0.81', path:[['extract_table_cell','表 1 / SW1116 / 36 h'],['parse_measurement','5.76 ± 0.81 μM']]}
+  ];
+  const state = {rows: [], selected: null, file: null, upload:null, running:false};
+  const $ = id => document.getElementById(id);
+  const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+  const plainLocator = value => String(value || '原文位置').replace(/TABLE\s*/gi, '表 ').replace(/\brow\s+/gi, '行 ').replace(/\bcol\s+/gi, '列 ');
+  const providerStorage = {base: 'provsci.api.base_url', model: 'provsci.api.model', enabled: 'provsci.api.enabled', key: 'provsci.api.key'};
+
+  function providerConfig() {
+    return {base_url: $('api-base').value.trim(), model: $('api-model').value.trim(), api_key: $('api-key').value.trim(), enabled: $('api-enabled').checked};
+  }
+  function setApiStatus(message, kind = '') {
+    $('api-status').textContent = message;
+    $('api-status').className = `api-status ${kind}`;
+  }
+  function openApiSettings() {
+    $('api-base').value = localStorage.getItem(providerStorage.base) || 'https://api.openai.com/v1';
+    $('api-model').value = localStorage.getItem(providerStorage.model) || 'gpt-4o-mini';
+    $('api-key').value = sessionStorage.getItem(providerStorage.key) || '';
+    $('api-enabled').checked = localStorage.getItem(providerStorage.enabled) === 'true';
+    setApiStatus('');
+    if ($('api-dialog').showModal) $('api-dialog').showModal(); else $('api-dialog').setAttribute('open', '');
+  }
+  function closeApiSettings() {
+    if ($('api-dialog').close) $('api-dialog').close(); else $('api-dialog').removeAttribute('open');
+  }
+  function saveApiSettings() {
+    const config = providerConfig();
+    localStorage.setItem(providerStorage.base, config.base_url || 'https://api.openai.com/v1');
+    localStorage.setItem(providerStorage.model, config.model || 'gpt-4o-mini');
+    localStorage.setItem(providerStorage.enabled, String(config.enabled));
+    if (config.api_key) sessionStorage.setItem(providerStorage.key, config.api_key); else sessionStorage.removeItem(providerStorage.key);
+    closeApiSettings();
+  }
+  async function testApiConnection() {
+    const config = providerConfig();
+    if (!config.api_key) { setApiStatus('请先填写 API 密钥。', 'error'); return; }
+    setApiStatus('正在连接，请稍候…'); $('api-test').disabled = true;
+    try {
+      const response = await fetch('/api/provider-test', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(config)});
+      const payload = await response.json();
+      if (!response.ok || !payload.ok) throw new Error(payload.error || '连接失败');
+      setApiStatus(`连接成功${payload.model_count ? `，发现 ${payload.model_count} 个可用模型` : ''}。`, 'success');
+    } catch (error) {
+      setApiStatus(error.message || '连接失败，请检查地址和密钥。', 'error');
+    } finally { $('api-test').disabled = false; }
+  }
+
+  function setFile(file) {
+    state.file = file;
+    $('file-row').hidden = false;
+    $('file-name').textContent = file.name;
+    $('file-meta').textContent = `${file.size || '本地文件'} · 已载入`;
+    $('file-mark').textContent = (file.name.split('.').pop() || '文件').slice(0,4).toUpperCase();
+    $('task-state').textContent = lang === 'en' ? 'File ready — start when you like' : '文件已选好，可以开始整理';
+    setTaskBadge('ready');
+    $('run-button').disabled = false;
+  }
+  function resetFile() {
+    state.file = null; state.upload = null; state.rows = []; state.selected = null; state.running = false;
+    $('file-row').hidden = true;
+    $('task-state').textContent = t('task-idle');
+    setTaskBadge('wait');
+    $('run-button').disabled = true; $('run-button').textContent = t('run-button');
+    $('progress').classList.remove('visible'); $('progress-percent').textContent = '0%'; $('progress-value').style.width = '0';
+    $('result-area').hidden = true; $('ai-review').hidden = true;
+  }
+  function parseCSV(text) {
+    const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    if (lines.length < 2) return [];
+    const headers = lines[0].split(/[,\t]/).map(v => v.trim().toLowerCase());
+    const find = names => names.map(name => headers.indexOf(name)).find(index => index >= 0);
+    const ei = find(['entity','sample','object','研究对象']);
+    const mi = find(['metric','measure','指标']);
+    const vi = find(['value','result','数值','结果']);
+    const ui = find(['unit','单位']);
+    const ci = find(['condition','time','条件']);
+    return lines.slice(1).map((line, index) => {
+      const cells = line.split(/[,\t]/).map(v => v.trim());
+      const value = cells[vi ?? 2] || '';
+      const match = value.match(/([-+]?\d+(?:\.\d+)?)\s*(?:±|\+\/-)\s*(\d+(?:\.\d+)?)/);
+      const number = Number.parseFloat(value);
+      return {id:`upload-${index}`, entity:cells[ei ?? 0] || '未命名对象', metric:cells[mi ?? 1] || '测量值', value, number:Number.isFinite(number) ? number : (match ? Number(match[1]) : 0), uncertainty:match ? Number(match[2]) : null, unit:cells[ui ?? 3] || '—', condition:cells[ci ?? 4] || '未标注', locator:'上传文件 · 整理后生成原文位置', quality:'review', quote:value, path:[['read_uploaded_file','读取上传的文件'],['await_pipeline','等待系统整理并核对']]};
+    });
+  }
+  function parseJSON(text) {
+    try {
+      const parsed = JSON.parse(text);
+      const list = Array.isArray(parsed) ? parsed : (parsed.results || parsed.items || parsed.data || []);
+      return list.map((item, index) => {
+        const card = item.result_card || item;
+        const condition = card.condition?.text || card.condition || item.condition || '未标注';
+        const value = card.display || card.raw_value || item.value || '';
+        return {id:`upload-${index}`, entity:card.entity || item.entity || '未命名对象', metric:card.metric || item.metric || '测量值', value:String(value), number:Number(card.value ?? item.value) || 0, uncertainty:card.uncertainty ?? item.uncertainty ?? null, unit:card.unit || item.unit || '—', condition:String(condition), locator:item.evidence?.[0]?.locator ? `${item.evidence[0].locator.table_id || '原文'} · 行 ${item.evidence[0].locator.row || '—'} · 列 ${item.evidence[0].locator.col || '—'}` : '上传文件 · 整理后生成原文位置', quality:item.verification?.status === 'pass' ? 'gold' : 'review', quote:item.evidence?.[0]?.span_text || String(value), path:[['parse_uploaded_json','读取已有的数据字段'],['await_pipeline','等待系统整理并核对']]};
+      });
+    } catch (_) { return []; }
+  }
+  function renderRows() {
+    const query = $('search').value.trim().toLowerCase();
+    const quality = $('quality-filter').value;
+    const rows = state.rows.filter(row => {
+      const matchesText = !query || [row.entity,row.metric,row.value,row.condition,row.locator].join(' ').toLowerCase().includes(query);
+      return matchesText && (quality === 'all' || row.quality === quality);
+    });
+    $('empty-row').hidden = rows.length !== 0;
+    $('results-body').innerHTML = rows.map(row => `<tr data-id="${esc(row.id)}" class="${row.id === state.selected ? 'selected' : ''}"><td><span class="value-main">${esc(row.entity)}</span></td><td>${esc(row.metric)}</td><td><span class="value-main">${esc(row.value)}</span></td><td>${esc(row.unit)}</td><td>${esc(row.condition)}</td><td><span class="locator">${esc(plainLocator(row.locator))}</span></td><td><span class="quality ${row.quality}"><i class="quality-dot"></i>${row.quality === 'gold' ? t('quality-gold') : t('quality-review')}</span></td></tr>`).join('');
+    $('results-body').querySelectorAll('tr').forEach(row => row.addEventListener('click', () => { state.selected = row.dataset.id; renderRows(); renderDetail(); }));
+  }
+  function renderDetail() {
+    const row = state.rows.find(item => item.id === state.selected) || state.rows[0];
+    if (!row) return;
+    $('detail-heading').textContent = `${row.entity} · ${row.metric}`;
+    $('detail-subheading').textContent = row.quality === 'gold' ? '系统已重新核对，可以直接使用' : '信息不够完整，建议人工检查';
+    $('detail-value').textContent = row.value || '—';
+    $('detail-unit').textContent = `${row.unit} · ${row.condition}`;
+    $('field-entity').textContent = row.entity;
+    $('field-metric').textContent = row.metric;
+    $('field-condition').textContent = row.condition === '未标注' ? '没有识别到' : row.condition;
+    $('detail-quote').textContent = `${plainLocator(row.locator)}\n原文：${row.quote || row.value || '—'}`;
+    const actionNames = {extract_table_cell:['读取表格单元格','从指定的表格、行和列读取原始值'], parse_measurement:['识别测量结果','拆分数值、误差和单位'], read_text_span:['读取原文片段','从论文正文中找到对应内容'], extract_relation:['识别对象关系','整理对象、指标和它们之间的关系'], extract_number_unit:['识别数值和单位','从原文中拆分数值与单位'], read_figure_alt_text:['读取图片说明','从图注和图片说明中寻找信息'], extract_figure_point:['读取图中数据点','从图中的数据系列读取数值'], read_supplement_text:['读取补充材料','从论文附件中寻找结果'], unit_convert:['统一单位','把不同写法换算成一致单位'], arith_eval:['计算结果','按照记录的步骤重新计算'], read_uploaded_file:['读取上传文件','打开并识别文件内容'], await_pipeline:['等待整理','等待系统整理并核对'], parse_uploaded_json:['读取数据字段','读取文件里已有的结构化数据'], read_uploaded_text:['读取文本内容','从文本中寻找候选数值'], pipeline_complete:['完成整理','没有找到可以整理的候选结果']};
+    $('detail-path').innerHTML = row.path.map((step, index) => { const copy = actionNames[step[0]] || ['处理这一步','系统按照记录执行了这一步']; return `<div class="path-item"><i class="path-num">${index + 1}</i><div><strong>${esc(copy[0])}</strong><span>${esc(copy[1])}</span></div></div>`; }).join('');
+    $('detail-verify').textContent = row.quality === 'gold' ? '已通过，与原文一致' : '暂不采用，等待人工确认';
+    $('detail-verify').parentElement.style.color = row.quality === 'gold' ? 'var(--green)' : 'var(--amber)';
+    $('detail-verify').parentElement.style.background = row.quality === 'gold' ? '#e5f4eb' : 'var(--amber-soft)';
+  }
+  function renderStats() {
+    const gold = state.rows.filter(row => row.quality === 'gold').length;
+    $('stat-total').textContent = state.rows.length;
+    $('stat-gold').textContent = gold;
+    $('stat-review').textContent = state.rows.length - gold;
+    $('stat-coverage').textContent = state.rows.length && gold === state.rows.length ? '100%' : `${Math.round(gold / Math.max(1, state.rows.length) * 100)}%`;
+    $('run-summary').textContent = `共找到 ${state.rows.length} 条数据，其中 ${gold} 条已通过核对`;
+  }
+  function loadDemo() {
+    state.rows = DEMO_ROWS.slice(); state.selected = 'sw480-24'; state.upload = null;
+    setFile({name:'PMC8415024.nxml', size:'84 KB', type:'XML'});
+    $('result-area').hidden = true; $('ai-review').hidden = true;
+    renderStats(); renderRows(); renderDetail();
+    $('quality-evidence').textContent = '100%'; $('quality-path').textContent = '100%'; $('quality-condition').textContent = '100%';
+    $('source-license').textContent = '已确认，可以使用';
+    $('source-doc').textContent = 'PMC8415024'; $('source-hash').textContent = 'sha256: 0fa00f13…e521b0';
+    window.setTimeout(runAnalysis, 120);
+  }
+  async function readFile(file) {
+    state.upload = file;
+    const text = await file.text();
+    const lower = file.name.toLowerCase();
+    let rows = lower.endsWith('.csv') || lower.endsWith('.tsv') ? parseCSV(text) : (lower.endsWith('.json') ? parseJSON(text) : []);
+    if (!rows.length && /\.txt$|\.md$|\.html?$|\.xml$|\.nxml$/.test(lower)) {
+      const values = [...text.matchAll(/([-+]?\d+(?:\.\d+)?)\s*(?:±|\+\/-)\s*(\d+(?:\.\d+)?)\s*(μM|uM|mM|%|°C|C|h|hours?)/gi)];
+      rows = values.slice(0, 20).map((match, index) => ({id:`upload-${index}`, entity:'待识别对象', metric:'测量值', value:`${match[1]} ± ${match[2]}`, number:Number(match[1]), uncertainty:Number(match[2]), unit:match[3], condition:'未标注', locator:'上传文件 · 整理后生成原文位置', quality:'review', quote:match[0], path:[['read_uploaded_text','读取文本内容'],['await_pipeline','等待系统整理并核对']]}));
+    }
+    state.rows = rows.length ? rows : [{id:'upload-0', entity:'文件已收到', metric:'等待整理', value:'—', number:0, uncertainty:null, unit:'—', condition:'等待识别', locator:'整理后生成原文位置', quality:'review', quote:'文件已经收到，点击“开始整理数据”后会进行完整处理。', path:[['read_uploaded_file','读取上传的文件'],['await_pipeline','等待系统整理并核对']]}];
+    state.selected = state.rows[0].id;
+    setFile({name:file.name, size:`${Math.max(1, Math.round(file.size / 1024))} KB`, type:file.name.split('.').pop().toUpperCase()});
+    renderStats(); renderRows(); renderDetail();
+    $('result-area').hidden = true;
+    $('quality-evidence').textContent = '等待整理'; $('quality-path').textContent = '等待整理'; $('quality-condition').textContent = '等待整理';
+    $('source-license').textContent = '等待识别';
+    $('source-doc').textContent = '本地上传文件'; $('source-hash').textContent = '运行后生成';
+  }
+  function applyApiResult(payload) {
+    if (!payload || !Array.isArray(payload.results)) throw new Error('分析服务返回的数据格式不正确');
+    state.rows = payload.results.length ? payload.results : [{id:'upload-0', entity:'没有找到数据', metric:'—', value:'—', number:0, uncertainty:null, unit:'—', condition:'—', locator:'没有找到对应原文', quality:'review', quote:'文件已经处理完成，但没有识别到可以整理的定量结果。', path:[['pipeline_complete','没有找到候选结果']]}];
+    state.selected = state.rows[0].id;
+    const summary = payload.summary || {};
+    const verifiedCount = state.rows.filter(row => row.quality === 'gold').length;
+    const asPercent = value => `${Math.round(Number(value) * 100)}%`;
+    $('quality-evidence').textContent = asPercent(summary.evidence_coverage ?? (state.rows.length && state.rows.every(row => row.locator) ? 1 : 0));
+    $('quality-path').textContent = asPercent(summary.path_reproducibility ?? (state.rows.length ? verifiedCount / state.rows.length : 0));
+    $('quality-condition').textContent = asPercent(summary.condition_match_rate ?? (state.rows.length ? state.rows.filter(row => row.condition !== '未标注').length / state.rows.length : 0));
+    const license = summary.source?.license || payload.source?.license;
+    $('source-license').textContent = license ? `${license} · 已识别` : '没有识别到，建议确认';
+    $('source-doc').textContent = summary.doc_id || '本地上传文件';
+    $('source-hash').textContent = summary.source?.source_hash ? `sha256: ${summary.source.source_hash.slice(0, 8)}…${summary.source.source_hash.slice(-6)}` : '已记录';
+    const aiReview = payload.ai_review || {};
+    if (aiReview.status === 'success') { $('ai-review-text').textContent = ` ${aiReview.message}`; $('ai-review').hidden = false; }
+    else if (aiReview.status === 'error') { $('ai-review-text').textContent = ` ${aiReview.message}`; $('ai-review').hidden = false; }
+    else $('ai-review').hidden = true;
+    renderStats(); renderRows(); renderDetail();
+  }
+  function finishAnalysis() {
+    state.running = false; $('run-button').disabled = false; $('run-button').textContent = t('run-again'); $('task-state').textContent = lang === 'en' ? 'Done — review and download' : '整理完成，可以查看和下载'; setTaskBadge('done'); $('result-area').hidden = false; renderStats(); renderRows(); renderDetail(); window.setTimeout(() => $('result-area').scrollIntoView({behavior:'smooth', block:'start'}), 120);
+  }
+  function runSimulation() {
+    const stages = [['读取文件', '正在打开示例论文'], ['识别内容', '正在识别章节和表格'], ['查找数据', '正在寻找数值、单位和实验条件'], ['对应原文', '正在记录每条数据来自哪里'], ['再次核对', '正在检查整理结果是否与原文一致']];
+    let index = 0;
+    const tick = () => {
+      const percent = Math.round((index + 1) / stages.length * 100);
+      $('progress-label').textContent = stages[index][0]; $('progress-detail').textContent = stages[index][1]; $('progress-percent').textContent = `${percent}%`; $('progress-value').style.width = `${percent}%`;
+      index += 1;
+      if (index < stages.length) window.setTimeout(tick, 430); else window.setTimeout(() => { state.rows = state.rows.map(row => ({...row, quality: row.quality === 'gold' ? 'gold' : 'review'})); finishAnalysis(); }, 350);
+    };
+    tick();
+  }
+  async function runRemoteAnalysis() {
+    $('progress-label').textContent = '读取文件'; $('progress-detail').textContent = '文件正在交给本地整理程序'; $('progress-percent').textContent = '20%'; $('progress-value').style.width = '20%';
+    const form = new FormData(); form.append('file', state.upload, state.upload.name);
+    const configuredProvider = providerConfig();
+    if (configuredProvider.enabled || configuredProvider.api_key) form.append('provider_config', JSON.stringify(configuredProvider));
+    const response = await fetch('/api/analyze', {method:'POST', body:form});
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || '分析服务请求失败');
+    $('progress-label').textContent = '整理完成'; $('progress-detail').textContent = '数据已经整理并核对完毕'; $('progress-percent').textContent = '100%'; $('progress-value').style.width = '100%';
+    applyApiResult(payload); finishAnalysis();
+  }
+  function showAnalysisError(error) {
+    state.running = false; $('run-button').disabled = false; $('run-button').textContent = t('run-retry'); $('task-state').textContent = lang === 'en' ? 'Failed — check the file and retry' : '没有完成，请检查文件后重试'; setTaskBadge('error'); $('progress-label').textContent = lang === 'en' ? 'Failed' : '整理失败'; $('progress-detail').textContent = error.message || (lang === 'en' ? 'Local service returned no result' : '本地服务没有返回结果');
+  }
+  function runAnalysis() {
+    if (state.running) return;
+    if (!state.file) { window.alert(lang === 'en' ? 'Choose a file or try the sample first.' : '请先选择一个文件，或者点击“使用示例体验”。'); return; }
+    const configuredProvider = providerConfig();
+    if (configuredProvider.enabled && !configuredProvider.api_key) { window.alert(lang === 'en' ? 'External API is enabled — add a key in API settings, or turn it off.' : '你已开启外部 API，请先在“API 设置”中填写密钥，或关闭该选项。'); return; }
+    state.running = true; $('run-button').disabled = true; $('run-button').textContent = t('run-running'); $('progress').classList.add('visible');
+    if (state.upload && window.location.protocol.startsWith('http')) {
+      runRemoteAnalysis().catch(showAnalysisError);
+    } else runSimulation();
+  }
+  function exportCSV() {
+    const header = ['实验对象','测量指标','结果','单位','实验条件','状态','原文位置'];
+    const body = state.rows.map(row => [row.entity,row.metric,row.value,row.unit,row.condition,row.quality === 'gold' ? '可直接使用' : '建议人工检查',plainLocator(row.locator)].map(value => `"${String(value).replaceAll('"','""')}"`).join(','));
+    const blob = new Blob([[header.join(','), ...body].join('\n')], {type:'text/csv;charset=utf-8'});
+    const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'provsci-results.csv'; link.click(); URL.revokeObjectURL(link.href);
+  }
+
+  $('choose-file').addEventListener('click', () => $('file-input').click());
+  $('file-input').addEventListener('change', event => { const file = event.target.files[0]; if (file) readFile(file); });
+  $('load-demo').addEventListener('click', loadDemo);
+  $('new-analysis').addEventListener('click', () => { resetFile(); $('file-input').value = ''; $('upload-section').scrollIntoView({behavior:'smooth'}); });
+  $('remove-file').addEventListener('click', () => { resetFile(); $('file-input').value = ''; });
+  $('run-button').addEventListener('click', runAnalysis);
+  $('search').addEventListener('input', renderRows);
+  $('quality-filter').addEventListener('change', renderRows);
+  $('export-button').addEventListener('click', exportCSV);
+  $('api-settings').addEventListener('click', openApiSettings);
+  $('api-close').addEventListener('click', closeApiSettings);
+  $('api-test').addEventListener('click', testApiConnection);
+  $('api-form').addEventListener('submit', event => { event.preventDefault(); saveApiSettings(); });
+  $('lang-toggle').addEventListener('click', () => {
+    lang = lang === 'en' ? 'zh' : 'en';
+    applyLang();
+    if (state.file) setTaskBadge(state.running ? 'ready' : ($('result-area').hidden ? 'ready' : 'done'));
+    else setTaskBadge('wait');
+    if (!$('run-button').disabled) $('run-button').textContent = state.running ? t('run-running') : ($('result-area').hidden ? t('run-button') : t('run-again'));
+    if (state.rows.length) { renderRows(); renderDetail(); renderStats(); }
+  });
+  ['dragenter','dragover'].forEach(type => $('dropzone').addEventListener(type, event => { event.preventDefault(); $('dropzone').classList.add('dragover'); }));
+  ['dragleave','drop'].forEach(type => $('dropzone').addEventListener(type, event => { event.preventDefault(); $('dropzone').classList.remove('dragover'); }));
+  $('dropzone').addEventListener('drop', event => { const file = event.dataTransfer.files[0]; if (file) readFile(file); });
+  document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => { document.querySelectorAll('.tab').forEach(item => { item.classList.toggle('active', item === tab); item.setAttribute('aria-selected', String(item === tab)); }); ['table','trace','quality'].forEach(name => { $(`${name}-view`).hidden = tab.dataset.tab !== name; }); }));
+  applyLang();
+  if (new URLSearchParams(window.location.search).get('demo') === '1') loadDemo(); else resetFile();
+})();
+</script>
+</body>
+</html>
