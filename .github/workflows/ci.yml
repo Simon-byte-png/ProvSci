@@ -20,13 +20,11 @@ jobs:
       - name: Install package
         run: pip install -e .
       - name: Unit tests
-        env:
-          # Prove loopback requests work even when a proxy env is present.
-          http_proxy: http://127.0.0.1:9
-          https_proxy: http://127.0.0.1:9
-          HTTP_PROXY: http://127.0.0.1:9
-          HTTPS_PROXY: http://127.0.0.1:9
-        run: PYTHONPATH=src python3 -m unittest discover -s tests -v
+        run: |
+          # Prove loopback requests work even when proxy env vars are present.
+          http_proxy=http://127.0.0.1:9 https_proxy=http://127.0.0.1:9 \
+          HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 \
+          PYTHONPATH=src python3 -m unittest discover -s tests -v
       - name: Demo smoke
         run: |
           OUTPUT=$(mktemp -d)
