@@ -7,6 +7,8 @@ English | [简体中文](./README_CN.md)
 
 Auditable scientific-data agent: mine quantitative results from papers and experiment materials, attach fine-grained evidence, replay a whitelist acquisition path, and keep only samples that pass deterministic verification.
 
+![ProvSci Workbench Preview](./docs/assets/preview-workbench.png)
+
 ## Quickstart
 
 Python 3.9+ standard library only (no third-party runtime deps).

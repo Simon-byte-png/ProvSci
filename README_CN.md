@@ -7,6 +7,8 @@
 
 从科学文献与实验材料中挖掘可复算结果，并为每条样本留下证据定位、可执行 provenance path 与确定性验证记录。
 
+![ProvSci 本地工作台预览](./docs/assets/preview-workbench.png)
+
 ## Quickstart
 
 项目只依赖 Python 3.9+ 标准库（无强制第三方运行时依赖）。
